@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_chips.html" import chips, pick_form %}
+{% block title %}Not found · Pokémon BattleArena{% endblock %}
+{% block body %}
+<section class="intro">
+  <p class="eyebrow">Empty corner</p>
+  {% if miss %}
+  <h1>{% if miss.a and miss.b %}Neither name is in the arena{% elif miss.a %}No Pokémon called “{{ miss.a.query }}”{% else %}No Pokémon called “{{ miss.b.query }}”{% endif %}</h1>
+  <p class="lede">Check the spelling, pick from the list as you type, or tap a suggestion.</p>
+  {{ pick_form(qa, qb, 'Try again') }}
+  {% else %}
+  <h1>This page is not in the arena</h1>
+  <p class="lede">Start a new battle instead.</p>
+  {{ pick_form() }}
+  {% endif %}
+</section>
+{% if miss %}
+{% for key, m in (('a', miss.a), ('b', miss.b)) %}{% if m and m.suggestions %}
+<section class="panel">
+  <h2>Did you mean, for “{{ m.query }}”</h2>
+  <ol class="sugg">
+    {% for s in m.suggestions %}
+    <li><a class="mini" href="{{ url_for('battle', a=s.name if key == 'a' else qa, b=s.name if key == 'b' else qb) }}">
+      <img src="{{ s.artwork }}" alt="{{ s.name }}" width="110" height="110" loading="lazy"><span class="name">{{ s.name }}</span></a></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,47 +1,24 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <title>Get to know Pokemon</title>
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
-    <style>
-    body {
-        background-color: rgb(34, 200, 238);
-        font-family: Segoe UI;
-        text-align: center;
-        vertical-align: middle
-    }
-    form {
-        text-align: center;
-        vertical-align: middle        
-    } 
-    input{
-        border-radius: 4pt;
-        border-width: 2pt;
-        border-color: rgb(18, 22, 108); 
-    }
-    </style>
-    
-</head>
-<body>
-        <br>
-        <br>
-        <img
-            src="http://localhost:2050/filetemp/go-plus.png" width="600px" height="auto"
-        />
-        <br>
-        <br>
-        <form action="http://localhost:2050/result" method="POST">
-            <p>
-                <input name="pokemon1" type="text" placeholder="Type your Pokemon"/>
-                <img src="http://localhost:2050/filetemp/open.png"  width="10%" height="auto">
-                <input name="pokemon2" type="text" placeholder="Type your Pokemon"/>
-            </p>
-            <p>
-                <button type="submit" class="btn btn-danger">Battle</button>  
-            </p>
-        </form>
-    <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js" integrity="sha384-UO2eT0CpHqdSJQ6hJty5KVphtPhzWj9WO1clHTMGa3JDZwrnQq4sF86dIHNDz0W1" crossorigin="anonymous"></script>
-    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js" integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM" crossorigin="anonymous"></script>
-</body>
-</html>
+{% extends "base.html" %}
+{% from "_chips.html" import chips, pick_form %}
+{% block body %}
+<section class="intro">
+  <p class="eyebrow">{{ "{:,}".format(results.gen1_9.species) }} Pokémon · Gen 1 to 9 · level-50 rules</p>
+  <h1>Pick two Pokémon.<br>The arena plays the battle {{ "{:,}".format(sims) }} times.</h1>
+  <p class="lede">Each side uses its best same-type move. Damage follows the game's formula and type chart, the faster Pokémon moves first, and the win chance is the share of battles each side wins.</p>
+  {{ pick_form() }}
+  <p class="hint">Any capitalisation works: “mega charizard x”, “mr mime”. <a href="{{ url_for('surprise') }}">Random battle</a></p>
+</section>
+
+<a class="arena preview" href="{{ url_for('battle', a=a.name, b=b.name) }}" aria-label="Open {{ a.name }} vs {{ b.name }}">
+  <div class="fighter left"><img src="{{ a.artwork }}" alt="{{ a.name }}" width="240" height="240"><span class="name">{{ a.name }}</span>{{ chips(a) }}</div>
+  <div class="vs-badge" aria-hidden="true">VS</div>
+  <div class="fighter right"><img src="{{ b.artwork }}" alt="{{ b.name }}" width="240" height="240"><span class="name">{{ b.name }}</span>{{ chips(b) }}</div>
+  <span class="preview-cta">Random matchup · tap to battle</span>
+</a>
+
+<section class="facts">
+  <div><b>18</b><span>types, with the game's full type chart, immunities included</span></div>
+  <div><b>Same</b><span>result whichever side you put each Pokémon on</span></div>
+  <div><b>{{ "{:,}".format(results.gen1_9.rows) }}</b><span>Pokémon and forms you can pick, Megas and regional forms included</span></div>
+</section>
+{% endblock %}

@@ -1,95 +1,121 @@
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-from flask import Flask, render_template, request, abort, send_from_directory, url_for, redirect, jsonify
-import requests
+"""Pokemon Battle Arena: pick two Pokemon, see who wins and why.
+
+The battle rules live in battle.py; evaluation in battle_v2.ipynb.
+Run:  python poke_app.py   then open http://127.0.0.1:2070
+"""
 import json
-import joblib
-import base64
-import io
+import random
+from pathlib import Path
+
+from flask import Flask, redirect, render_template, request, url_for
+
+from battle import MAX_TURNS, SIMS, STATS, Engine, Search, load
+
+BASE = Path(__file__).resolve().parent
+DF = load()
+ENGINE = Engine(DF)
+SEARCH = Search(DF)
+RESULTS = json.loads((BASE / "analysis" / "results_v2.json").read_text())
+STAT_MAX = {s: int(DF[s].max()) for s in STATS}
+NAMES = sorted(DF["display"])
 
 app = Flask(__name__)
 
-df_poke = pd.read_csv("datasets/pokemon.csv")
 
-@app.route('/')
-def home():
-    return render_template('home.html')
+@app.context_processor
+def globals_():
+    return {"names": NAMES, "sims": SIMS}
 
-@app.route('/result', methods = ['POST','GET'])
-def result():
-    if request.method == 'POST':
-        poke1 = request.form['pokemon1']
-        poke2 = request.form['pokemon2']
-        poke1_lo = poke1.lower()
-        poke2_lo = poke2.lower()
-        url_poke1 = 'https://pokeapi.co/api/v2/pokemon/'+poke1_lo
-        url_poke2 = 'https://pokeapi.co/api/v2/pokemon/'+poke2_lo
-        req_data1 = requests.get(url_poke1)
-        req_data2 = requests.get(url_poke2)
-        
-        if str(req_data1) == '<Response [404]>' or str(req_data2) == '<Response [404]>':
-            return render_template('notFound.html')
-        else:
-            data1 = req_data1.json()
-            data2 = req_data2.json()
-            poke1_name = data1['forms'][0]['name']
-            poke2_name = data2['forms'][0]['name']
-            poke1_img = data1['sprites']['front_default']
-            poke2_img = data2['sprites']['front_default']
 
-            data1 = df_poke[df_poke['Name']==poke1_name.capitalize()][['HP','Attack','Defense','Sp. Atk','Sp. Def','Speed']].values.tolist()
-            data2 = df_poke[df_poke['Name']==poke2_name.capitalize()][['HP','Attack','Defense','Sp. Atk','Sp. Def','Speed']].values.tolist()
-           
-                       
-            if len(data1) == 0 or len(data2) == 0:
-                return render_template('notFound.html')
-            else:
-                
-                label = ['HP','Attack','Defense','Spec Attack','Spec Defend','Speed']
-                img = io.BytesIO()
+def card(i):
+    r = DF.iloc[i]
+    return {"name": r["display"], "dex": int(r["#"]), "types": [t for t in (r["Type 1"], r["Type 2"]) if t],
+            "gen": int(r["Generation"]), "legendary": bool(r["Legendary"]), "mythical": bool(r["Mythical"]),
+            "artwork": r["artwork"], "total": int(r["Total"]),
+            "stats": [{"label": s, "value": int(r[s]), "pct": round(100 * r[s] / STAT_MAX[s])} for s in STATS]}
 
-                x = np.arange(len(label))
-                width = 0.5
-                plt.bar(x - width/2, data1[0], width, label=poke1_name.capitalize(), color='#ff9900')
-                plt.bar(x + width/2, data2[0], width, label=poke2_name.capitalize(), color='#000000')
-                plt.xticks(ticks=x, labels=label)
-                plt.legend()
-                plt.tight_layout()
-                plt.savefig(img, format='png', transparent=True)
-                plt.close()            
-                img.seek(0)
-                pict_url = base64.b64encode(img.getvalue()).decode()
-                pict = f'data:image/png;base64,{pict_url}'
 
-                test_data = data1[0]
-                test_data.extend(data2[0])
-                pred = model.predict([test_data])[0]
-                print(data1[0])
-                print(pred)
-                if pred == 1:
-                    who_win = poke2_name.capitalize()
-                    pred_proba = round(model.predict_proba([test_data])[0][pred]*100, 2)
-                    print(f'{poke2_name} Probability Win is {pred_proba:.2f} %')
-                elif pred == 0:
-                    who_win = poke1_name.capitalize()
-                    pred_proba = round(model.predict_proba([test_data])[0][pred]*100, 2)
-                    print(f'{poke1_name} Probability Win is {pred_proba:.2f} %')
-                take_result = {'poke1_nama': poke1_name.capitalize(), 'poke2_nama': poke2_name.capitalize(),
-                'poke1_url': poke1_img, 'poke2_url': poke2_img, 'winner': who_win, 'probability': pred_proba}
+def effect_label(e):
+    if e == 0:
+        return "no effect"
+    if e >= 2:
+        return f"super effective ×{e:g}"
+    if e < 1:
+        return f"not very effective ×{e:g}"
+    return "normal damage ×1"
 
-                return render_template('result.html', hasil = take_result, gambar = pict)
+
+def story(a, b, o):
+    """Plain-language account of the simulated battle."""
+    lines = []
+    can_a, can_b = o["move_a"]["effectiveness"] > 0, o["move_b"]["effectiveness"] > 0
+    if not can_a and not can_b:
+        return [f"Neither can hurt the other with its own type: {a['name']}'s {o['move_a']['type']} moves and "
+                f"{b['name']}'s {o['move_b']['type']} moves have no effect. The battle is a draw."]
+    for x, y, m, can in ((a, b, o["move_a"], can_a), (b, a, o["move_b"], can_b)):
+        if not can:
+            lines.append(f"{x['name']}'s {m['type']} moves have no effect on {y['name']}.")
+    if o["speed_a"] == o["speed_b"]:
+        lines.append(f"Both have {o['speed_a']:g} Speed at level 50, so who moves first is a coin flip each turn.")
     else:
-        return redirect(url_for('home'))
+        f, s, fs, ss = (a, b, o["speed_a"], o["speed_b"]) if o["speed_a"] > o["speed_b"] else (b, a, o["speed_b"], o["speed_a"])
+        lines.append(f"{f['name']} moves first: Speed {fs:g} against {ss:g} at level 50.")
+    if can_a != can_b:
+        x, y, h = (a, b, o["hits_a"]) if can_a else (b, a, o["hits_b"])
+        lines.append(f"{x['name']} needs {h:g} hit{'s' if h != 1 else ''} to knock out {y['name']}, who cannot hit back.")
+    if can_a and can_b:
+        lines.append(f"Typical battle: {a['name']} needs {o['hits_a']:g} hit{'s' if o['hits_a'] != 1 else ''} to knock out "
+                     f"{b['name']}; {b['name']} needs {o['hits_b']:g}.")
+    p = max(o["p_a"], o["p_b"])
+    if 0.02 < p < 0.98 and can_a and can_b:
+        lines.append("Damage rolls and critical hits decide how often each side gets there first.")
+    return lines
 
-@app.route('/filetemp/<path:path>')                           
-def filetemp(path):
-    return send_from_directory('./templates/image', path)
+
+@app.route("/")
+def home():
+    a, b = random.sample(range(len(DF)), 2)
+    return render_template("home.html", a=card(a), b=card(b), results=RESULTS)
+
+
+@app.route("/battle")
+def battle():
+    qa, qb = (request.args.get("a") or "").strip(), (request.args.get("b") or "").strip()
+    if not qa or not qb:
+        return redirect(url_for("home"))
+    ia, ib = SEARCH.find(qa), SEARCH.find(qb)
+    if ia is None or ib is None:
+        miss = {"a": None if ia is not None else {"query": qa, "suggestions": [card(k) for k in SEARCH.suggest(qa)]},
+                "b": None if ib is not None else {"query": qb, "suggestions": [card(k) for k in SEARCH.suggest(qb)]}}
+        return render_template("notfound.html", qa=qa, qb=qb, miss=miss), 404
+    a, b = card(ia), card(ib)
+    if ia == ib:
+        return render_template("battle.html", a=a, b=b, same=True)
+    o = ENGINE.battle(ia, ib)
+    side = lambda m, hits: {**m, "label": effect_label(m["effectiveness"]),
+                            "hits": None if hits > MAX_TURNS else int(hits)}
+    return render_template("battle.html", a=a, b=b, same=False, o=o,
+                           move_a=side(o["move_a"], o["hits_a"]), move_b=side(o["move_b"], o["hits_b"]),
+                           story=story(a, b, o),
+                           pa=round(o["p_a"] * 100), pb=round(o["p_b"] * 100), pd=round(o["draw"] * 100))
+
+
+@app.route("/random")
+def surprise():
+    a, b = random.sample(range(len(DF)), 2)
+    return redirect(url_for("battle", a=DF["display"].iloc[a], b=DF["display"].iloc[b]))
+
+
+@app.route("/result", methods=["GET", "POST"])
+def legacy():
+    """v1 URL: keep old links working."""
+    return redirect(url_for("battle", a=request.values.get("pokemon1", ""), b=request.values.get("pokemon2", "")))
+
 
 @app.errorhandler(404)
-def error(error):
-    return render_template('error.html')
+def not_found(_):
+    return render_template("notfound.html", qa="", qb="", miss=None), 404
 
-if __name__ == '__main__':
-    model = joblib.load('model_gbc')
-    app.run(debug=True, port=2050)
+
+if __name__ == "__main__":
+    app.run(debug=False, port=2070)

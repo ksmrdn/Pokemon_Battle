@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Pokémon Battle Arena{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="{{ url_for('home') }}">
+      <span class="wm-vs" aria-hidden="true">VS</span>
+      <span>Pokémon Battle<b>Arena</b></span>
+    </a>
+    <a class="top-link" href="{{ url_for('surprise') }}">Random battle</a>
+  </header>
+  <main>{% block body %}{% endblock %}</main>
+  <footer class="foot">
+    <p>A personal project by Rachmad Kusumardana. Winners come from the game's battle rules at level 50: stat formula, damage formula, same-type bonus, type chart and Speed for move order, simulated {{ "{:,}".format(sims) }} times per matchup. Moves, abilities and items are simplified; see the README.</p>
+    <p>Pokémon and Pokémon character names are trademarks of Nintendo, Creatures Inc. and Game Freak. Data and artwork via <a href="https://pokeapi.co/">PokeAPI</a>. Fan project, not affiliated or endorsed.</p>
+  </footer>
+  <datalist id="all-names">{% for n in names or [] %}<option value="{{ n }}">{% endfor %}</datalist>
+</body>
+</html>
