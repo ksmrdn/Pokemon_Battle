@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_chips.html" import chips, pick_form %}
+{% block title %}{{ a.name }} vs {{ b.name }} · Pokémon BattleArena{% endblock %}
+{% block body %}
+<section class="arena">
+  <div class="fighter left {% if not same and pa > pb %}winner{% endif %}">
+    {% if not same and pa > pb %}<span class="crown">Likely winner</span>{% endif %}
+    <span class="no">#{{ '%03d' % a.dex }}</span>
+    <img src="{{ a.artwork }}" alt="{{ a.name }}" width="300" height="300">
+    <span class="name">{{ a.name }}</span>{{ chips(a) }}
+  </div>
+  <div class="vs-badge" aria-hidden="true">VS</div>
+  <div class="fighter right {% if not same and pb > pa %}winner{% endif %}">
+    {% if not same and pb > pa %}<span class="crown">Likely winner</span>{% endif %}
+    <span class="no">#{{ '%03d' % b.dex }}</span>
+    <img src="{{ b.artwork }}" alt="{{ b.name }}" width="300" height="300">
+    <span class="name">{{ b.name }}</span>{{ chips(b) }}
+  </div>
+</section>
+
+{% if same %}
+<section class="panel"><h2>A Pokémon cannot battle itself</h2><p class="lede">Pick a different opponent.</p>{{ pick_form(a.name, '') }}</section>
+{% else %}
+<section class="odds" aria-label="Win chance">
+  <div class="odds-nums">
+    <span class="pct left">{{ pa }}%</span>
+    <span class="odds-label">win chance{% if pd %} · {{ pd }}% draw{% endif %}</span>
+    <span class="pct right">{{ pb }}%</span>
+  </div>
+  <div class="meter" role="img" aria-label="{{ a.name }} {{ pa }} percent, {{ b.name }} {{ pb }} percent">
+    <span class="m-left" style="width: {{ o.p_a * 100 }}%"></span><span class="m-draw" style="width: {{ o.draw * 100 }}%"></span><span class="m-right" style="width: {{ o.p_b * 100 }}%"></span>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>How the battle plays out</h2>
+  <ul class="story">{% for l in story %}<li>{{ l }}</li>{% endfor %}</ul>
+  <div class="moves">
+    {% for c, m, sp, hp in ((a, move_a, o.speed_a, o.hp_a), (b, move_b, o.speed_b, o.hp_b)) %}
+    <div class="move {{ loop.cycle('left','right') }}">
+      <p class="eyebrow">{{ c.name }}</p>
+      <p class="move-line"><span class="type t-{{ m.type|lower }}">{{ m.type }}</span> {{ m.category }} move, power 80</p>
+      <dl>
+        <div><dt>Against {{ (b if loop.first else a).name }}</dt><dd class="{{ 'good' if m.effectiveness > 1 else ('bad' if m.effectiveness < 1 else '') }}">{{ m.label }}</dd></div>
+        <div><dt>Hits to knock out</dt><dd>{{ m.hits if m.hits is not none else 'cannot' }}</dd></div>
+        <div><dt>Level-50 HP · Speed</dt><dd>{{ hp|int }} · {{ sp|int }}</dd></div>
+      </dl>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Base stats</h2>
+  <table class="mirror" aria-label="Base stats side by side">
+    <thead><tr><th class="l">{{ a.name }}</th><th></th><th class="r">{{ b.name }}</th></tr></thead>
+    {% for s in a.stats %}{% set t = b.stats[loop.index0] %}
+    <tr>
+      <td class="l"><span class="num">{{ s.value }}</span><span class="bar l"><span style="width: {{ s.pct }}%"></span></span></td>
+      <th>{{ s.label }}</th>
+      <td class="r"><span class="bar r"><span style="width: {{ t.pct }}%"></span></span><span class="num">{{ t.value }}</span></td>
+    </tr>
+    {% endfor %}
+    <tr class="total"><td class="l"><span class="num">{{ a.total }}</span></td><th>Total</th><td class="r"><span class="num">{{ b.total }}</span></td></tr>
+  </table>
+</section>
+{% endif %}
+
+<section class="again">
+  <h2>Another battle</h2>
+  {{ pick_form(a.name, b.name, 'Battle!') }}
+  <p class="hint"><a href="{{ url_for('battle', a=b.name, b=a.name) }}">Swap sides</a> (same result) · <a href="{{ url_for('surprise') }}">Random battle</a></p>
+</section>
+{% endblock %}

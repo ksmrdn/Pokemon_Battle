@@ -1,0 +1,261 @@
+{
+  "run_date": "2026-12-07",
+  "sklearn": "1.6.1",
+  "sims_per_battle": {
+    "evaluation": 1000,
+    "app": 2000
+  },
+  "data": {
+    "battles": 50000,
+    "pokemon_in_battles": 784,
+    "pokemon_rows": 800,
+    "second_wins_pct": 52.8,
+    "unique_pairs": 46226,
+    "pairs_repeated": 3573,
+    "pairs_with_different_winners": 110,
+    "speed_ties": 1328,
+    "second_wins_in_speed_ties_pct": 100.0,
+    "tests_csv_has_labels": false
+  },
+  "v1": {
+    "test_accuracy_pct": 92.0,
+    "baseline_pct": 53.3,
+    "speed_importance_pct": 95.2,
+    "swap_changes_winner_pct": 5.7,
+    "faster_wins_rule_accuracy_pct": 94.0
+  },
+  "v2_vs_recorded": {
+    "agree_pct": 69.7,
+    "symmetric": true,
+    "engine_faster_wins_pct": 68.3,
+    "data_faster_wins_pct": 93.9
+  },
+  "v2_agreement_by_confidence": {
+    "<50 pts": {
+      "battles": 1945,
+      "agree_pct": 46.1
+    },
+    "50-90": {
+      "battles": 4836,
+      "agree_pct": 48.5
+    },
+    "90-99": {
+      "battles": 4560,
+      "agree_pct": 64.6
+    },
+    "99-100": {
+      "battles": 38659,
+      "agree_pct": 74.2
+    }
+  },
+  "evidence": {
+    "immunity_battles": 1572,
+    "immune_side_still_recorded_winner_pct": 36.9,
+    "faster_but_150_lower_total_battles": 3260,
+    "faster_but_150_lower_total_wins_pct": 82.7,
+    "examples": [
+      {
+        "first": "Swampert",
+        "second": "Mega Manectric",
+        "speed": [
+          60,
+          135
+        ],
+        "total": [
+          535,
+          575
+        ],
+        "recorded_winner": "Mega Manectric",
+        "v2_first_win_pct": 100.0
+      },
+      {
+        "first": "Doublade",
+        "second": "Ekans",
+        "speed": [
+          35,
+          55
+        ],
+        "total": [
+          448,
+          288
+        ],
+        "recorded_winner": "Ekans",
+        "v2_first_win_pct": 100.0
+      },
+      {
+        "first": "Giratina Altered Forme",
+        "second": "Porygon",
+        "speed": [
+          90,
+          40
+        ],
+        "total": [
+          680,
+          395
+        ],
+        "recorded_winner": "Porygon",
+        "v2_first_win_pct": 100.0
+      },
+      {
+        "first": "Joltik",
+        "second": "Aegislash Shield Forme",
+        "speed": [
+          65,
+          60
+        ],
+        "total": [
+          319,
+          520
+        ],
+        "recorded_winner": "Joltik",
+        "v2_first_win_pct": 0.0
+      },
+      {
+        "first": "Mime Jr.",
+        "second": "Ampharos",
+        "speed": [
+          60,
+          55
+        ],
+        "total": [
+          310,
+          510
+        ],
+        "recorded_winner": "Mime Jr.",
+        "v2_first_win_pct": 0.0
+      },
+      {
+        "first": "Golem",
+        "second": "Mantyke",
+        "speed": [
+          45,
+          50
+        ],
+        "total": [
+          495,
+          345
+        ],
+        "recorded_winner": "Mantyke",
+        "v2_first_win_pct": 0.0
+      }
+    ]
+  },
+  "gen1_9": {
+    "rows": 1245,
+    "species": 1025,
+    "random_pairs": 19987,
+    "faster_wins_pct": 68.0,
+    "draw_pct": 0.21,
+    "one_hit_ko_pct": 27.5
+  },
+  "showcase": {
+    "Charizard vs Mewtwo": {
+      "win_pct": [
+        0.0,
+        100.0
+      ],
+      "hits_to_ko": [
+        4.0,
+        2.0
+      ],
+      "moves": [
+        "Fire special x1",
+        "Psychic special x1"
+      ],
+      "speed_lv50": [
+        120.0,
+        150.0
+      ]
+    },
+    "Pikachu vs Gyarados": {
+      "win_pct": [
+        9.3,
+        90.6
+      ],
+      "hits_to_ko": [
+        2.0,
+        1.0
+      ],
+      "moves": [
+        "Electric physical x4",
+        "Water physical x1"
+      ],
+      "speed_lv50": [
+        110.0,
+        101.0
+      ]
+    },
+    "Snorlax vs Gengar": {
+      "win_pct": [
+        0.0,
+        100.0
+      ],
+      "hits_to_ko": [
+        201.0,
+        5.0
+      ],
+      "moves": [
+        "Normal physical x0",
+        "Poison special x1"
+      ],
+      "speed_lv50": [
+        50.0,
+        130.0
+      ]
+    },
+    "Sprigatito vs Fuecoco": {
+      "win_pct": [
+        0.0,
+        100.0
+      ],
+      "hits_to_ko": [
+        6.0,
+        1.0
+      ],
+      "moves": [
+        "Grass special x0.5",
+        "Fire special x2"
+      ],
+      "speed_lv50": [
+        85.0,
+        56.0
+      ]
+    },
+    "Terapagos vs Koraidon": {
+      "win_pct": [
+        0.0,
+        100.0
+      ],
+      "hits_to_ko": [
+        5.0,
+        2.0
+      ],
+      "moves": [
+        "Normal special x1",
+        "Fighting physical x2"
+      ],
+      "speed_lv50": [
+        80.0,
+        155.0
+      ]
+    },
+    "Garchomp vs Mega Gardevoir": {
+      "win_pct": [
+        72.8,
+        27.3
+      ],
+      "hits_to_ko": [
+        2.0,
+        2.0
+      ],
+      "moves": [
+        "Ground physical x1",
+        "Fairy special x2"
+      ],
+      "speed_lv50": [
+        122.0,
+        120.0
+      ]
+    }
+  }
+}
